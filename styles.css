@@ -345,24 +345,6 @@ h1 {
   display: contents;
 }
 
-.top-row::after {
-  content: "♕";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(26px, 5vw, 54px);
-  height: clamp(26px, 5vw, 54px);
-  display: grid;
-  place-items: center;
-  color: #f5d06f;
-  text-shadow: 0 2px 0 #111;
-  z-index: 0;
-  opacity: 0.95;
-  font-size: clamp(1.1rem, 3.4vw, 2rem);
-  pointer-events: none;
-}
-
 .slot {
   position: relative;
   z-index: 1;
