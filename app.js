@@ -70,6 +70,7 @@
   let autoplayPlan = [];
   let solverTimer = null;
   let autoPromoteTimer = null;
+  let autoPromoteCheckTimer = null;
   let longPressTimer = null;
   let longPressTriggered = false;
   let difficultyReference = null;
@@ -732,6 +733,11 @@
     autoPromoteTimer = null;
   }
 
+  function cancelAutoPromoteCheck() {
+    clearTimeout(autoPromoteCheckTimer);
+    autoPromoteCheckTimer = null;
+  }
+
   function nextAutoPromote() {
     for (const item of topMovableCards()) {
       if (!canAutoPromote(item.id)) continue;
@@ -743,6 +749,7 @@
   }
 
   function runAutoPromote(createHistory = true) {
+    cancelAutoPromoteCheck();
     cancelAutoPromote();
     const first = nextAutoPromote();
     if (!first) {
@@ -767,6 +774,16 @@
 
     autoPromoteTimer = setTimeout(promoteNext, AUTO_PROMOTE_DELAY);
     return true;
+  }
+
+  function scheduleAutoPromoteCheck() {
+    cancelAutoPromoteCheck();
+    if (!options.autoPromote || state?.won || autoplayRunning) return;
+    autoPromoteCheckTimer = setTimeout(() => {
+      autoPromoteCheckTimer = null;
+      if (!options.autoPromote || state?.won || autoplayRunning || autoPromoteTimer || drag) return;
+      runAutoPromote(false);
+    }, 60);
   }
 
   function sourceName(source) {
@@ -1364,6 +1381,7 @@
     checkWin();
     saveGame();
     render();
+    scheduleAutoPromoteCheck();
   }
 
   function checkWin() {
@@ -1393,6 +1411,7 @@
 
   function undo() {
     cancelAutoPromote();
+    cancelAutoPromoteCheck();
     const item = state.history.pop();
     if (!item) return;
     const history = state.history;
@@ -1406,6 +1425,7 @@
 
   function startNewGame(dealNumber, gameNumber) {
     cancelAutoPromote();
+    cancelAutoPromoteCheck();
     stopAutoplay(false);
     state = createGame(dealNumber, gameNumber);
     selected = null;
@@ -1554,9 +1574,11 @@
     }
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
+        cancelAutoPromoteCheck();
         saveGame();
       } else {
         render();
+        scheduleAutoPromoteCheck();
       }
     });
   }
@@ -1567,6 +1589,7 @@
     wireEvents();
     render();
     renderSoon();
+    scheduleAutoPromoteCheck();
     loadDifficultyReference();
     startTimer();
   }
