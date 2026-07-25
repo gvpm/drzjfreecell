@@ -48,6 +48,7 @@
     selectGameBtn: document.querySelector("#selectGameBtn"),
     restartBtn: document.querySelector("#restartBtn"),
     autoPromoteToggle: document.querySelector("#autoPromoteToggle"),
+    autoPromoteModeSelect: document.querySelector("#autoPromoteModeSelect"),
     nightModeToggle: document.querySelector("#nightModeToggle"),
     difficultySelect: document.querySelector("#difficultySelect"),
     deckSelect: document.querySelector("#deckSelect"),
@@ -237,7 +238,7 @@
 
   function loadOptions() {
     try {
-      const loaded = { autoPromote: true, nightMode: true, deck: "traditional", difficulty: "random", autoplayUnlocked: false, autoplaySpeed: 2, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || "{}") };
+      const loaded = { autoPromote: true, autoPromoteMode: "safe", nightMode: true, deck: "traditional", difficulty: "random", autoplayUnlocked: false, autoplaySpeed: 2, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || "{}") };
       if (loaded.nightModeDefaultVersion !== 1) {
         loaded.nightMode = true;
         loaded.nightModeDefaultVersion = 1;
@@ -245,11 +246,12 @@
       }
       if (!["traditional", "ju"].includes(loaded.deck)) loaded.deck = "traditional";
       if (!["random", "level1", "level2", "level3"].includes(loaded.difficulty)) loaded.difficulty = "random";
+      if (!["safe", "all"].includes(loaded.autoPromoteMode)) loaded.autoPromoteMode = "safe";
       if (!Number.isInteger(loaded.autoplaySpeed)) loaded.autoplaySpeed = 2;
       loaded.autoplaySpeed = Math.max(0, Math.min(AUTOPLAY_SPEEDS.length - 1, loaded.autoplaySpeed));
       return loaded;
     } catch {
-      return { autoPromote: true, nightMode: true, nightModeDefaultVersion: 1, deck: "traditional", difficulty: "random", autoplayUnlocked: false, autoplaySpeed: 2 };
+      return { autoPromote: true, autoPromoteMode: "safe", nightMode: true, nightModeDefaultVersion: 1, deck: "traditional", difficulty: "random", autoplayUnlocked: false, autoplaySpeed: 2 };
     }
   }
 
@@ -740,7 +742,8 @@
 
   function nextAutoPromote() {
     for (const item of topMovableCards()) {
-      if (!canAutoPromote(item.id)) continue;
+      const canPromote = options.autoPromoteMode === "all" ? canMoveToFoundation(item.id) : canAutoPromote(item.id);
+      if (!canPromote) continue;
       const freshSource = findCard(item.id);
       if (!freshSource) continue;
       return { id: item.id, card: parseCard(item.id), source: freshSource };
@@ -1283,6 +1286,7 @@
     els.slowerBtn.disabled = options.autoplaySpeed === 0;
     els.fasterBtn.disabled = options.autoplaySpeed === AUTOPLAY_SPEEDS.length - 1;
     els.autoPromoteToggle.checked = options.autoPromote;
+    els.autoPromoteModeSelect.value = options.autoPromoteMode || "safe";
     els.nightModeToggle.checked = !!options.nightMode;
     document.body.classList.toggle("night-mode", !!options.nightMode);
     els.themeColor?.setAttribute("content", "#000000");
@@ -1520,6 +1524,14 @@
         cancelAutoPromote();
         return;
       }
+      if (options.autoPromote && runAutoPromote(true)) {
+        afterChange();
+        setStatus("Auto-promoção aplicada.");
+      }
+    });
+    els.autoPromoteModeSelect.addEventListener("change", () => {
+      options.autoPromoteMode = els.autoPromoteModeSelect.value === "all" ? "all" : "safe";
+      saveOptions();
       if (options.autoPromote && runAutoPromote(true)) {
         afterChange();
         setStatus("Auto-promoção aplicada.");
