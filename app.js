@@ -21,6 +21,7 @@
   const els = {
     themeColor: document.querySelector('meta[name="theme-color"]'),
     toolbarToggle: document.querySelector("#toolbarToggle"),
+    toolbarClose: document.querySelector("#toolbarClose"),
     timer: document.querySelector("#timer"),
     dealNumber: document.querySelector("#dealNumber"),
     cardsLeft: document.querySelector("#cardsLeft"),
@@ -1447,13 +1448,16 @@
   }
 
   function wireEvents() {
-    els.toolbarToggle.addEventListener("click", () => {
-      const open = document.body.classList.toggle("toolbar-open");
+    const setToolbarOpen = (open) => {
+      document.body.classList.toggle("toolbar-open", open);
       els.toolbarToggle.setAttribute("aria-expanded", String(open));
-      els.toolbarToggle.setAttribute("aria-label", open ? "Fechar barra do jogo" : "Abrir barra do jogo");
-      els.toolbarToggle.querySelector("span").textContent = open ? "×" : "☰";
       renderSoon();
+    };
+
+    els.toolbarToggle.addEventListener("click", () => {
+      setToolbarOpen(true);
     });
+    els.toolbarClose.addEventListener("click", () => setToolbarOpen(false));
     els.menuSummary.addEventListener("pointerdown", () => {
       longPressTriggered = false;
       clearTimeout(longPressTimer);
@@ -1534,11 +1538,7 @@
       if (document.body.classList.contains("toolbar-open")
         && !event.target.closest?.(".topbar")
         && !event.target.closest?.(".toolbar-toggle")) {
-        document.body.classList.remove("toolbar-open");
-        els.toolbarToggle.setAttribute("aria-expanded", "false");
-        els.toolbarToggle.setAttribute("aria-label", "Abrir barra do jogo");
-        els.toolbarToggle.querySelector("span").textContent = "☰";
-        renderSoon();
+        setToolbarOpen(false);
       }
     });
     if (window.PointerEvent) {

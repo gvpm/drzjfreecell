@@ -111,7 +111,7 @@ button,
 .topbar {
   display: none;
   grid-row: 2;
-  grid-template-columns: auto 1fr auto auto auto;
+  grid-template-columns: auto 1fr auto auto auto auto;
   align-items: center;
   gap: 8px;
   padding: 5px max(8px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
@@ -122,7 +122,7 @@ button,
 .toolbar-toggle {
   display: grid;
   position: fixed;
-  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
   bottom: max(10px, env(safe-area-inset-bottom));
   z-index: 65;
   width: 48px;
@@ -144,7 +144,27 @@ body.toolbar-open .topbar {
 }
 
 body.toolbar-open .toolbar-toggle {
-  bottom: max(58px, calc(48px + env(safe-area-inset-bottom)));
+  display: none;
+}
+
+.toolbar-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 1.55rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toolbar-close span {
+  display: block;
+  line-height: 1;
 }
 
 .quick-undo,
@@ -567,7 +587,7 @@ h1 {
   }
 
   .topbar {
-    grid-template-columns: 1fr auto auto auto;
+    grid-template-columns: 1fr auto auto auto auto;
     gap: 8px;
   }
 
