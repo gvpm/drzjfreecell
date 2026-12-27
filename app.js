@@ -1189,6 +1189,10 @@
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       if (Date.now() < suppressClickUntil) return;
+      if (source.type === "foundation") {
+        onTargetClick({ type: "foundation", suit: card.suit });
+        return;
+      }
       onCardClick(id);
     });
     if (window.PointerEvent) {
