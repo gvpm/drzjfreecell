@@ -12,6 +12,17 @@
   --red: #e61818;
   --cream: #fbfbf7;
   --shadow: 0 5px 14px rgba(0, 0, 0, 0.32);
+  --control-bg: #f7f7f2;
+  --control-text: #102010;
+  --control-border: transparent;
+  --dialog-bg: #fbfbf7;
+  --dialog-text: #142414;
+  --dialog-border: transparent;
+  --dialog-error: #b3123a;
+  --primary-bg: #006d00;
+  --primary-text: #fff;
+  --sparkle: #d7a600;
+  --backdrop: radial-gradient(circle, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.55));
 }
 
 * {
@@ -49,7 +60,19 @@ body.night-mode {
   --felt-dark: #111827;
   --felt-light: #2b3546;
   --red: #ff5f7d;
+  --control-bg: #2b3546;
+  --control-text: #e5e9f0;
+  --control-border: rgba(135, 148, 170, 0.45);
+  --dialog-bg: #1b2434;
+  --dialog-text: #e5e9f0;
+  --dialog-border: rgba(135, 148, 170, 0.45);
+  --dialog-error: #ff8fa5;
+  --primary-bg: #3f5f94;
+  --primary-text: #fff;
+  --sparkle: #e3bd4f;
+  --backdrop: rgba(4, 7, 13, 0.72);
   background: #111827;
+  color-scheme: dark;
 }
 
 body.night-mode .app-shell {
@@ -197,8 +220,8 @@ body.toolbar-open .toolbar-toggle {
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 999px;
   padding: 6px 11px;
-  color: #102010;
-  background: #f7f7f2;
+  color: var(--control-text);
+  background: var(--control-bg);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   cursor: pointer;
 }
@@ -301,11 +324,11 @@ h1 {
 .menu-panel button,
 .menu-panel select {
   width: 100%;
-  border: 0;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
-  padding: 6px 8px;
-  background: #f7f7f2;
-  color: #102010;
+  padding: 5px 7px;
+  background: var(--control-bg);
+  color: var(--control-text);
   cursor: pointer;
 }
 
@@ -524,7 +547,7 @@ h1 {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.55));
+  background: var(--backdrop);
 }
 
 .win-overlay[hidden] {
@@ -536,14 +559,15 @@ h1 {
   border-radius: 24px;
   padding: 28px;
   text-align: center;
-  background: #fbfbf7;
-  color: #142414;
+  border: 1px solid var(--dialog-border);
+  background: var(--dialog-bg);
+  color: var(--dialog-text);
   box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
   animation: pop 340ms ease both;
 }
 
 .sparkles {
-  color: #d7a600;
+  color: var(--sparkle);
   font-size: 2rem;
   letter-spacing: 0.3em;
 }
@@ -552,8 +576,68 @@ h1 {
   border: 0;
   border-radius: 999px;
   padding: 11px 18px;
-  color: #fff;
-  background: var(--felt-dark);
+  color: var(--primary-text);
+  background: var(--primary-bg);
+  cursor: pointer;
+}
+
+.deal-dialog {
+  width: min(92vw, 360px);
+  max-height: 96dvh;
+  border: 1px solid var(--dialog-border);
+  border-radius: 20px;
+  padding: 18px;
+  background: var(--dialog-bg);
+  color: var(--dialog-text);
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+}
+
+.deal-dialog::backdrop {
+  background: rgba(4, 7, 13, 0.6);
+}
+
+.deal-dialog form {
+  display: grid;
+  gap: 10px;
+}
+
+.deal-dialog input {
+  width: 100%;
+  border: 1px solid rgba(135, 148, 170, 0.7);
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: var(--control-bg);
+  color: var(--control-text);
+  font: inherit;
+  font-size: 1rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.deal-error {
+  margin: 0;
+  color: var(--dialog-error);
+  font-size: 0.86rem;
+}
+
+.deal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.deal-actions button {
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: var(--control-bg);
+  color: var(--control-text);
+  cursor: pointer;
+}
+
+.deal-actions button[type="submit"] {
+  background: var(--primary-bg);
+  color: var(--primary-text);
 }
 
 @keyframes pop {
@@ -656,6 +740,30 @@ h1 {
     min-height: 100dvw;
     transform-origin: top left;
     transform: rotate(90deg) translateY(-100%);
+  }
+
+  .win-overlay {
+    inset: 0 auto auto 0;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: rotate(90deg) translateY(-100%);
+  }
+
+  .win-card {
+    max-height: calc(100dvw - 24px);
+    overflow-y: auto;
+  }
+
+  /* Fica junto ao topo da tela para o teclado não cobrir os botões. */
+  .deal-dialog {
+    --deal-w: min(360px, calc(100dvh - 24px));
+    inset: calc(var(--deal-w) / 2 + max(12px, env(safe-area-inset-top))) auto auto 50%;
+    width: var(--deal-w);
+    max-width: none;
+    max-height: calc(100dvw - 16px);
+    margin: 0;
+    transform: translate(-50%, -50%) rotate(90deg);
   }
 
   .topbar {
