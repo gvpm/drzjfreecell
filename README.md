@@ -14,6 +14,7 @@ FreeCell estatico para GitHub Pages, feito para desktop e celular em landscape.
 - Timer, recorde local e estado salvo em `localStorage`.
 - Desfazer movimentos.
 - Auto-promocao opcional.
+- Modo noturno em toda a interface, incluindo menus e tela de vitoria.
 - Deck tradicional em SVG dentro de `assets/decks/traditional`.
 - Estrutura preparada para deck personalizado em `assets/decks/custom`.
 

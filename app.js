@@ -55,6 +55,11 @@
     winOverlay: document.querySelector("#winOverlay"),
     winText: document.querySelector("#winText"),
     winNewGameBtn: document.querySelector("#winNewGameBtn"),
+    dealDialog: document.querySelector("#dealDialog"),
+    dealForm: document.querySelector("#dealForm"),
+    dealInput: document.querySelector("#dealInput"),
+    dealError: document.querySelector("#dealError"),
+    dealCancelBtn: document.querySelector("#dealCancelBtn"),
     menu: document.querySelector("#menu")
   };
 
@@ -1457,16 +1462,24 @@
     }
   }
 
-  function selectGameByPrompt() {
-    const current = state.dealNumber || state.seed || 1;
-    const answer = window.prompt(`Digite o número do jogo (1-${MICROSOFT_MAX_DEAL}):`, String(current));
-    if (answer === null) return;
-    const dealNumber = normalizeDealNumber(answer);
+  function openDealDialog() {
+    els.menu.open = false;
+    els.dealInput.value = String(state.dealNumber || state.seed || 1);
+    els.dealError.hidden = true;
+    els.dealDialog.showModal();
+    els.dealInput.select();
+  }
+
+  function submitDealDialog(event) {
+    event.preventDefault();
+    const dealNumber = normalizeDealNumber(els.dealInput.value);
     if (!dealNumber) {
-      setStatus(`Número inválido. Use 1 até ${MICROSOFT_MAX_DEAL}.`);
+      els.dealError.textContent = `Número inválido. Use 1 até ${MICROSOFT_MAX_DEAL}.`;
+      els.dealError.hidden = false;
+      els.dealInput.select();
       return;
     }
-    els.menu.open = false;
+    els.dealDialog.close();
     startNewGame(dealNumber);
     setStatus(`Jogo #${dealNumber} carregado.`);
   }
@@ -1508,7 +1521,9 @@
       els.menu.open = false;
       startNewGame();
     });
-    els.selectGameBtn.addEventListener("click", selectGameByPrompt);
+    els.selectGameBtn.addEventListener("click", openDealDialog);
+    els.dealForm.addEventListener("submit", submitDealDialog);
+    els.dealCancelBtn.addEventListener("click", () => els.dealDialog.close());
     els.restartBtn.addEventListener("click", () => {
       els.menu.open = false;
       restartGame();

@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="assets/icon.svg?v=2" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/icon.svg?v=2">
-    <link rel="stylesheet" href="styles.css?v=30">
+    <link rel="stylesheet" href="styles.css?v=31">
   </head>
   <body class="night-mode">
     <div class="app-shell">
@@ -122,7 +122,19 @@
       </div>
     </div>
 
-    <script src="app.js?v=29"></script>
+    <dialog class="deal-dialog" id="dealDialog" aria-labelledby="dealLabel">
+      <form id="dealForm" novalidate>
+        <label id="dealLabel" for="dealInput">Número do jogo (1 a 1000000)</label>
+        <input id="dealInput" type="text" inputmode="numeric" autocomplete="off" aria-describedby="dealError">
+        <p class="deal-error" id="dealError" role="alert" hidden></p>
+        <div class="deal-actions">
+          <button id="dealCancelBtn" type="button">Cancelar</button>
+          <button type="submit">Jogar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js?v=30"></script>
     <script>
       if ("serviceWorker" in navigator && location.protocol !== "file:") {
         navigator.serviceWorker.getRegistrations()
