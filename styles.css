@@ -742,6 +742,30 @@ h1 {
     transform: rotate(90deg) translateY(-100%);
   }
 
+  .win-overlay {
+    inset: 0 auto auto 0;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: rotate(90deg) translateY(-100%);
+  }
+
+  .win-card {
+    max-height: calc(100dvw - 24px);
+    overflow-y: auto;
+  }
+
+  /* Fica junto ao topo da tela para o teclado não cobrir os botões. */
+  .deal-dialog {
+    --deal-w: min(360px, calc(100dvh - 24px));
+    inset: calc(var(--deal-w) / 2 + max(12px, env(safe-area-inset-top))) auto auto 50%;
+    width: var(--deal-w);
+    max-width: none;
+    max-height: calc(100dvw - 16px);
+    margin: 0;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
   .topbar {
     gap: 5px;
     padding-top: 3px;
