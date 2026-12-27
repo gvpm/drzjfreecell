@@ -5,6 +5,9 @@
   const OPTIONS_KEY = "drzj-freecell-options-v1";
   const BEST_KEY = "drzj-freecell-best-v1";
   const STATS_KEY = "drzj-freecell-stats-v1";
+  const OFFLINE_CACHE = "drzj-freecell-offline-v1"; // mesmo nome usado no sw.js
+  const DECKS = ["traditional", "ju"];
+  const CLOCK_VERSION = 2;
   const AUTOPLAY_SPEEDS = [900, 550, 300, 150, 70];
   const AUTO_PROMOTE_DELAY = 360;
   const MICROSOFT_MAX_DEAL = 1000000;
@@ -214,6 +217,7 @@
       startedAt: Date.now(),
       elapsedBeforePause: 0,
       paused: false,
+      clockVersion: CLOCK_VERSION,
       moves: 0,
       freecells: [null, null, null, null],
       foundations: { S: 0, H: 0, D: 0, C: 0 },
@@ -249,7 +253,7 @@
         loaded.nightModeDefaultVersion = 1;
         localStorage.setItem(OPTIONS_KEY, JSON.stringify(loaded));
       }
-      if (!["traditional", "ju"].includes(loaded.deck)) loaded.deck = "traditional";
+      if (!DECKS.includes(loaded.deck)) loaded.deck = "traditional";
       if (!["random", "level1", "level2", "level3"].includes(loaded.difficulty)) loaded.difficulty = "random";
       if (!["safe", "all"].includes(loaded.autoPromoteMode)) loaded.autoPromoteMode = "safe";
       if (!Number.isInteger(loaded.autoplaySpeed)) loaded.autoplaySpeed = 2;
@@ -330,6 +334,14 @@
       if (!Array.isArray(loaded.history)) loaded.history = [];
       if (!Number.isFinite(loaded.startedAt)) loaded.startedAt = Date.now();
       if (!Number.isFinite(loaded.elapsedBeforePause)) loaded.elapsedBeforePause = 0;
+      if (loaded.clockVersion !== CLOCK_VERSION) {
+        // Partida salva antes da pausa automática: mantém o tempo que ela já mostrava.
+        if (!loaded.won && !loaded.paused) loaded.elapsedBeforePause += Date.now() - loaded.startedAt;
+        loaded.clockVersion = CLOCK_VERSION;
+      }
+      // O tempo com o app fechado não conta.
+      loaded.startedAt = Date.now();
+      loaded.paused = !loaded.won && document.hidden;
       if (typeof loaded.autoplayUsed !== "boolean") loaded.autoplayUsed = false;
       return loaded;
     } catch {
@@ -337,7 +349,27 @@
     }
   }
 
+  function commitClock() {
+    if (state.won || state.paused) return;
+    const now = Date.now();
+    state.elapsedBeforePause += now - state.startedAt;
+    state.startedAt = now;
+  }
+
+  function pauseClock() {
+    if (state.won) return;
+    commitClock();
+    state.paused = true;
+  }
+
+  function resumeClock() {
+    if (state.won || !state.paused) return;
+    state.startedAt = Date.now();
+    state.paused = false;
+  }
+
   function saveGame() {
+    commitClock();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
 
@@ -1123,9 +1155,9 @@
     return false;
   }
 
-  function cardAsset(id) {
+  function cardAsset(id, deck = options.deck) {
     const card = parseCard(id);
-    const deckDirectory = IS_IOS ? `${options.deck}-ios` : options.deck;
+    const deckDirectory = IS_IOS ? `${deck}-ios` : deck;
     return `assets/decks/${deckDirectory}/${card.rank}${card.suit}.svg?v=25`;
   }
 
@@ -1283,7 +1315,7 @@
     els.infoDifficulty.textContent = difficultyLabel();
     els.infoBest.textContent = bestText;
     els.infoAverage.textContent = averageText;
-    els.quickUndoBtn.disabled = state.history.length === 0;
+    els.quickUndoBtn.disabled = state.won || state.history.length === 0;
     els.autoplayBtn.hidden = !options.autoplayUnlocked;
     els.autoplayBtn.textContent = autoplayRunning ? "Stop autoplay" : "Autoplay";
     els.slowerBtn.hidden = !autoplayRunning;
@@ -1419,13 +1451,14 @@
   }
 
   function undo() {
+    if (state.won) return;
     cancelAutoPromote();
     cancelAutoPromoteCheck();
     const item = state.history.pop();
     if (!item) return;
-    const history = state.history;
-    state = item.state;
-    state.history = history;
+    commitClock();
+    const { history, startedAt, elapsedBeforePause, paused } = state;
+    state = { ...item.state, history, startedAt, elapsedBeforePause, paused, clockVersion: CLOCK_VERSION };
     selected = null;
     saveGame();
     render();
@@ -1602,12 +1635,33 @@
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         cancelAutoPromoteCheck();
+        pauseClock();
         saveGame();
       } else {
+        resumeClock();
         render();
         scheduleAutoPromoteCheck();
       }
     });
+  }
+
+  async function enableOffline() {
+    if (!("serviceWorker" in navigator) || !("caches" in window)) return;
+    try {
+      await navigator.serviceWorker.register("sw.js");
+      await navigator.serviceWorker.ready;
+      const cache = await caches.open(OFFLINE_CACHE);
+      const urls = DECKS.flatMap((deck) => microsoftDeck().map((id) => new URL(cardAsset(id, deck), location.href).href));
+      // Uma por vez, para não disputar a conexão com o jogo; se cair, continua na próxima abertura.
+      for (const url of urls) {
+        if (!(await cache.match(url))) await cache.add(url);
+      }
+      const wanted = new Set(urls);
+      const oldCards = (await cache.keys()).filter(({ url }) => url.includes("/assets/decks/") && !wanted.has(url));
+      await Promise.all(oldCards.map((request) => cache.delete(request)));
+    } catch {
+      // Sem internet ou sem espaço: o jogo segue normal e tenta de novo na próxima abertura.
+    }
   }
 
   function init() {
@@ -1618,7 +1672,12 @@
     renderSoon();
     scheduleAutoPromoteCheck();
     loadDifficultyReference();
-    startTimer();
+    if (state.won) {
+      showWin(elapsedSeconds());
+    } else {
+      startTimer();
+    }
+    enableOffline();
   }
 
   init();
